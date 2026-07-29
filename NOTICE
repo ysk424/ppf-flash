@@ -1,0 +1,19 @@
+ppf-light
+Copyright (c) contributors listed in this repository.
+
+This project is inspired by and may incorporate ideas and/or code derived from:
+
+  PPF Contact Solver
+  https://github.com/st-tech/ppf-contact-solver
+  Copyright ZOZO, Inc. and contributors
+  Licensed under the Apache License, Version 2.0
+
+  https://www.apache.org/licenses/LICENSE-2.0
+
+ppf-light is an independent derivative / facade effort.
+It is NOT an official ZOZO product and is NOT affiliated with or
+endorsed by ZOZO, Inc.
+
+When distributing binaries that link or bundle upstream components,
+retain all applicable copyright, patent, trademark, and attribution
+notices required by Apache-2.0 and any third-party licenses.
