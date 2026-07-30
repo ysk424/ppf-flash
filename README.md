@@ -1,32 +1,126 @@
-# ppf-light
+# ppf-flash
 
-**A thin contact path for cloth (SHELL) + STATIC colliders.**
+**An independent Blender extension that simulates a finished garment on an animated body.
+Two roles, one button.**
 
-Not affiliated with or endorsed by ZOZO, Inc.  
-Derived in spirit from ZOZO’s open-source [PPF Contact Solver](https://github.com/st-tech/ppf-contact-solver) (Apache-2.0). Attribution lives in [`NOTICE`](./NOTICE).
+Not affiliated with, sponsored by, or endorsed by ZOZO, Inc. or the maintainers of the
+upstream PPF Contact Solver. See [`NOTICE`](./NOTICE) and [`LICENSING.md`](./LICENSING.md).
 
-This directory is a **design home**, not yet a full fork. It exists so Seizu / Housei / Yohsai work can aim at a product that is usable **before** you are exhausted by setup.
+**State:** wired end to end. One press detects the garment, the body and the frame range,
+prepares an admissible copy, captures the moving body, spawns the solver, sends the scene
+and its parameters, runs it, and binds the result back as a point cache — modal, so Blender
+stays usable, with Esc to stop.
+
+Verified against `CLOTHES_001` (4 panels, 6563 verts, 220 seams) on the animated
+`CC_Base_Body` (225k verts, frames 1–25): prep opens every stitch to 2.21 mm and leaves no
+folds, capture reads 5.6 M vertex positions in ~1 s, and the solve returns **24 frames in
+125 s** with the drape playing back in Blender.
+
+Getting the first drape needed the local solver binaries rebuilt: they were older than their
+own CUDA backend DLL, and every scene — down to a 121-vertex grid — died in its first step.
+That is diagnosed in [`ROADMAP.md`](./ROADMAP.md#the-local-solver-build-was-mismatched--fixed-2026-07-30),
+because the next person to hit it should not have to bisect it again.
 
 ---
 
-## The problem we are solving
+## What this is not
 
-Full PPF is an extraordinary offline solver. For a dress-up pipeline it is often **too much surface area**:
+**ppf-flash is not part of Yohsai.** It is a separate extension with its own repository,
+its own manifest, and its own panel. It imports no Yohsai code. Yohsai is simply the tool
+that usually produces the garment it eats — one known producer, not a dependency.
 
-1. Make groups  
-2. Assign object types (SHELL / SOLID / ROD / PDRD / STATIC / SAND…)  
-3. Tune material stacks and presets  
-4. Wire pins, stitches, profiles, colliders  
-5. Connect server / Docker / GPU path  
-6. **Only then** press simulate  
+*(Earlier drafts in this repo described it as a Yohsai module or a Yohsai panel button.
+Those drafts were wrong and have been corrected.)*
 
-By step 5 many sessions already feel like work is done — and no cloth has moved.
+---
 
-**ppf-light** assumes the real product moment is:
+## The moment this exists for
 
-> *Body is STATIC (or armature-driven STATIC). Garment is SHELL. Press once.*
+You finish the garment in Yohsai. It fits, it hangs, the panels are sewn. You think:
 
-Everything else is either deferred or out of scope.
+> *"good — now let's simulate it."*
+
+You open the ZOZO Contact Solver panel, and your will to continue evaporates on contact.
+
+That reaction is not a character flaw. Counted from the source, the upstream add-on
+registers **216 operators** and **103 properties in `ui/state.py` alone**. Before you reach
+`Run`, the panel offers you: Connect · Open / Save / Reload / Clear Profile · Start Server
+on Remote · Stop Server on Remote · Install cbor2 · Install Paramiko · Install Docker-Py ·
+Git Pull · Compile · Build · Remove Isolated Vertices · Transfer.
+
+Every one of those is legitimate for a general research engine serving shells, solids,
+rods, rigid bodies and sand across local, remote, Docker and cloud backends. None of it is
+what a person who has just finished a dress needs to see.
+
+**ppf-flash is the panel you open instead.**
+
+---
+
+## Why "flash"
+
+The industry settled on a naming convention for exactly this shape of product: a capable
+family ships a **Pro** tier and a **Flash** tier — same lineage, fewer knobs, fast enough
+that you actually press the button. Google and Microsoft both use it, so the word already
+means the right thing.
+
+| Tier | Here |
+| --- | --- |
+| Pro | Upstream PPF Contact Solver — every object type, every backend, research fidelity |
+| **Flash** | **ppf-flash — SHELL + STATIC, fixed defaults, one press** |
+
+The name claims **time-to-first-result**, not solver quality. The physics is the same
+solver. Flash is what we remove from the path to it.
+
+---
+
+## The job
+
+```
+Yohsai: garment finished, panels sewn, drape settled
+            │
+            │   ← the ZOZO panel goes here today. This is where people stop.
+            ▼
+        ppf-flash          one panel, one button
+            │              SHELL = the garment · STATIC = the animated body
+            ▼
+   PPF contact solver      unmodified upstream, separate process
+            │
+            ▼
+        cloth cache back in Blender
+```
+
+**Input:** a finished garment, and a body that has an armature and animates.
+**Output:** the garment simulated against that moving body, cached back.
+**Interaction budget:** pick cloth, pick body, confirm the frame range, press Run.
+
+---
+
+## The body deforms — this is not an edge case
+
+The collider is a rigged, animated mesh. The garment is simulated against a body that
+**moves**, not against a mannequin standing still.
+
+In upstream terms this is a STATIC group whose object is deforming, which requires a
+per-frame capture pass before the solve. Upstream supports it, and Yohsai's MCP client
+already drives it (`get_static_deformation_status` → `capture_static_deformation` → poll
+until cached, 300 s timeout).
+
+For ppf-flash this is a **v0 requirement, not a v1 nicety**, and it must be invisible:
+detect that the body is animated, capture it, show honest progress, continue. Never ask the
+user whether they would like a static deformation capture.
+
+---
+
+## Only SHELL and STATIC
+
+| Role | Upstream type | What it is |
+| --- | --- | --- |
+| **Cloth** | `SHELL` | The finished garment |
+| **Body** | `STATIC` | The animated collider |
+
+That is the entire type system. No SOLID, no ROD, no PDRD, no SAND — not hidden behind an
+advanced toggle, not in an enum, not in the code path. Anything that exists only to serve
+those types is surface area this project does not carry.
 
 ---
 
@@ -34,107 +128,88 @@ Everything else is either deferred or out of scope.
 
 | Promise | Detail |
 | --- | --- |
-| **Two roles only** | `CLOTH` (= SHELL) and `BODY` (= STATIC). No ROD / SOLID / SAND / PDRD in the default UI. |
-| **One-click-ish setup** | Import or pick Body + Clothes → defaults applied → Transfer → Run. |
-| **Sensible defaults** | One cotton-like cloth preset; one sticky STATIC body; no empty param forest. |
-| **Local GPU first** | Windows + NVIDIA path first. Cloud / Docker optional later, not required to start. |
-| **Yohsai / Seizu friendly** | Accept meshes that already carry seams / panels from pattern tools; do not re-invent sewing UI. |
+| **Two roles only** | SHELL and STATIC. No type enum on any panel. |
+| **No connection ceremony** | No profiles, no remote server management, no dependency installers, no git pull, no compile step in the user's face. |
+| **Deforming body handled silently** | Armature-driven collider captured automatically. |
+| **Sensible fixed defaults** | One cloth preset, one collider preset. No empty parameter forest. |
+| **Local GPU** | Windows x64 + NVIDIA. Cloud and Docker are not on the path at all. |
+| **Honest failure** | A rejected garment says what to change, in the user's vocabulary. |
+| **Honest progress** | A GPU solve with no feedback reads as a hang. |
 
-Success metric: **a user can get a first drape without reading a catalogue of object types.**
-
----
-
-## Explicit non-goals (v0)
-
-- Full fidelity with every PPF example scene  
-- Rods, hair, yarn, sand, volumetric solids as first-class citizens  
-- Remote macOS → cloud farm as the primary path  
-- Replacing Yohsai’s interactive Kitsuke (that stays Seizu / Housei side)  
-- Using **ZOZO** in the **product or repository name** (trademark / “official” confusion). Credit stays in NOTICE / README.
+Success metric: **the panel never causes the reaction that made this project necessary.**
 
 ---
 
-## Name
+## Input contract
 
-| Use | String |
-| --- | --- |
-| Public repo / Blender id | `ppf-light` / `ppf_light` |
-| Private folders | fine either way |
-| Marketing | “PPF-light (cloth + static)” |
-| Attribution | “Based on ZOZO’s PPF Contact Solver (Apache-2.0)” |
+ppf-flash reads Blender data, not another add-on's internals. Yohsai persists its sewing
+state as ordinary custom properties on the clothes collection — `yohsai_kitsuke_seams`,
+`yohsai_kitsuke_parts`, and friends — which any extension can read with plain `bpy`.
 
----
-
-## Relationship to the giant solver
-
-```
-ppf-contact-solver (upstream, full)
-        │
-        │  subset / facade / optional slim binary later
-        ▼
-   ppf-light  ──►  Seizu / Housei handoff  ──►  optional full PPF for final quality
-```
-
-Two viable implementation styles (decide later):
-
-1. **Facade** — still spawn full `ppf-cts-server`, but Blender UI + encoder only speak SHELL + STATIC and apply fixed profiles.  
-2. **True slim** — feature-flag or fork the solver/host to drop unused types (harder, smaller runtime).
-
-**v0 should be the facade.** Setup is the fatigue; binary size is secondary until the UX works.
+That is the whole coupling: **published data, zero imported code.** Details, numbers and
+the traps in [`INPUT.md`](./INPUT.md).
 
 ---
 
-## Minimal operator flow (target UX)
+## Architecture
 
-```
-1. Select Body mesh  →  [Mark Body]     →  STATIC + default collider material
-2. Select Cloth mesh →  [Mark Cloth]    →  SHELL + default fabric
-3. Optional pins     →  vertex group "pin" or selected verts
-4. [Run]             →  ensure local solver → transfer → simulate → write PC2 / mesh cache
-```
+UI and solver are separate processes, and the solver is **used exactly as shipped**.
+`ppf-cts-server.exe` is already built in `../ppf-contact-solver/target/release/`; ppf-flash
+spawns it, waits for `SERVER_READY` in `progress.log`, and talks to it over its wire
+protocol — TCP, a 4-byte header, a JSON request line, CBOR payloads. Pure Python, one
+bundled `cbor2` wheel, no upstream add-on involved.
 
-No group tree gardening for the happy path. Advanced panel can still expose full params later.
+Local GPU only. There is no remote backend, so there are no profiles, no SSH, no Docker,
+and none of the buttons that exist to manage them.
 
----
-
-## Defaults (starting point — not sacred)
-
-| Role | Type | Material idea |
-| --- | --- | --- |
-| Cloth | SHELL | Soft woven / cotton-like; stretch limit strict; moderate bending |
-| Body | STATIC | High friction, zero thickness games; contact gap from Yohsai-scale (mm) |
-| Gravity | on | World −Z, 9.81 |
-| Duration | short | Enough for settle, not a fashion film |
-
-Calibrated PPF fabric presets remain a **later** import, not a setup gate.
+The panel is four controls: **Cloth · Body · Start frame · End frame**, then **Run**.
+See [`ROADMAP.md`](./ROADMAP.md#the-panel).
 
 ---
 
-## Docs in this folder
+## Docs
 
 | File | Purpose |
 | --- | --- |
 | [`README.md`](./README.md) | This charter |
-| [`NOTICE`](./NOTICE) | Upstream attribution |
-| [`SETUP_FATIGUE.md`](./SETUP_FATIGUE.md) | Why full PPF exhausts users before sim |
+| [`INPUT.md`](./INPUT.md) | What ppf-flash accepts, and what it must not assume |
+| [`SETUP_FATIGUE.md`](./SETUP_FATIGUE.md) | The panel problem, measured |
 | [`SCOPE.md`](./SCOPE.md) | Keep / drop matrix |
-| [`ROADMAP.md`](./ROADMAP.md) | Facade → optional slim binary |
+| [`ROADMAP.md`](./ROADMAP.md) | Order of work and the open decision |
+| [`LICENSING.md`](./LICENSING.md) | Licence posture, and the one thing that has to stay true |
+| [`NOTICE`](./NOTICE) | Attribution |
+| [`LICENSE`](./LICENSE) | MIT |
+
+## Code
+
+| File | Purpose |
+| --- | --- |
+| `blender_manifest.toml` | Extension id `ppf_flash`, one bundled `cbor2` wheel |
+| `__init__.py` | The four properties, and detection that pre-fills them |
+| `panel.py` | The panel: Cloth · Body · Frames · Run · status |
+| `garment.py` | Reading and validating the garment as published Blender data |
+| `server.py` | Locating the stock solver and checking its protocol version |
+| `ops.py` | Run |
+| `i18n.py` | Every sentence ppf-flash writes, and its Japanese |
+| `defaults.toml` · `defaults.py` | Every number, in one place ([`INPUT.md`](./INPUT.md) §3) |
+
+Installed for development as a directory junction into Blender's `user_default` extensions
+folder, so the working copy *is* the installed extension.
 
 ---
 
-## Nearby projects (local)
+## Local neighbours
 
 | Path | Role |
 | --- | --- |
-| `../ppf-contact-solver` | Full upstream (read, do not bloat) |
-| `../yohsai` / `../yohsai-RTX` | Pattern → dress; hands off meshes |
-| Future Seizu / Housei | Product split; ppf-light is the offline sim sink |
+| `../yohsai` | Produces the finished garment. Separate extension, separate repo. |
+| `../ppf-contact-solver` | Upstream solver, third party, symlinked into `user_default`. Read it; do not vendor it. |
+| `../build_windows_Release_x64_vc17_Release/bin/blender.exe` | The Blender 5.2 build this targets |
 
 ---
 
-## License posture
+## License, in one line
 
-- Prefer **Apache-2.0** for code that copies or wraps upstream.  
-- Keep **NOTICE** accurate.  
-- Do not imply ZOZO endorsement.  
-- CC character meshes never ship; sample patterns may live with Seizu/Yohsai samples only.
+**MIT.** No solver code is vendored — the shipped binary is spawned — and the one bundled
+dependency (`cbor2`) is MIT too. Two rules survive anyway: keep files honestly attributed,
+never imply endorsement. See [`LICENSING.md`](./LICENSING.md).

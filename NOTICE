@@ -1,19 +1,55 @@
-ppf-light
-Copyright (c) contributors listed in this repository.
+ppf-flash
+Copyright (c) 2026 ysk424
 
-This project is inspired by and may incorporate ideas and/or code derived from:
+Licensed under the MIT License. See LICENSE for the terms and
+LICENSING.md for why.
+
+The notices below are recorded because they are accurate.
+
+
+SOFTWARE THIS PROJECT DRIVES
+----------------------------
 
   PPF Contact Solver
   https://github.com/st-tech/ppf-contact-solver
-  Copyright ZOZO, Inc. and contributors
+  Copyright 2025 Ryoichi Ando (ZOZO, Inc.)
   Licensed under the Apache License, Version 2.0
-
   https://www.apache.org/licenses/LICENSE-2.0
 
-ppf-light is an independent derivative / facade effort.
-It is NOT an official ZOZO product and is NOT affiliated with or
-endorsed by ZOZO, Inc.
+Installed separately on this machine; no source from it is copied into
+this repository. If that ever changes, see LICENSING.md section 5.
 
-When distributing binaries that link or bundle upstream components,
-retain all applicable copyright, patent, trademark, and attribution
-notices required by Apache-2.0 and any third-party licenses.
+The Apache License grants no trademark rights (section 6). ppf-flash is an
+independent project, NOT an official ZOZO product, and NOT affiliated with,
+sponsored by, or endorsed by ZOZO, Inc. References to that name are
+nominative: they identify the software this tool drives, nothing more.
+
+
+SOFTWARE BUNDLED IN THIS REPOSITORY
+-----------------------------------
+
+  cbor2
+  https://github.com/agronholm/cbor2
+  Copyright (c) Alex Grönholm
+  Licensed under the MIT License
+
+Shipped unmodified as a Python wheel in wheels/, because the solver's
+payloads are CBOR and an "Install cbor2" button is exactly the kind of
+step this project exists to delete. The wheel is the upstream build; no
+cbor2 source is copied into this repository.
+
+
+SOFTWARE THIS PROJECT READS DATA FROM
+-------------------------------------
+
+  Yohsai
+  Licensed under the GNU General Public License, version 3 or later
+
+ppf-flash is a separate extension. It reads custom properties that Yohsai
+publishes on Blender data-blocks and imports no Yohsai code.
+
+prep.py reimplements the admissibility work following the algorithm in
+Yohsai's zozo_handoff.py, with the same numbers. It is released under MIT
+because both projects have the same author; see LICENSING.md section 2. If
+Yohsai code is ever copied in verbatim, that code keeps its original
+copyright and SPDX headers.

@@ -1,0 +1,52 @@
+schema_version = "1.0.0"
+
+id = "ppf_flash"
+version = "0.1.0"
+name = "ppf-flash"
+tagline = "Simulate a finished garment on an animated body, in one press"
+maintainer = "ppf-flash Developers"
+type = "add-on"
+
+# Blender 5.1+ is Python 3.13, which is the only ABI the bundled wheel covers.
+blender_version_min = "5.1.0"
+platforms = ["windows-x64"]
+
+license = ["SPDX:MIT"]
+
+tags = ["Physics", "Pipeline"]
+
+# cbor2 is the solver's payload encoding. It ships as a wheel so that an
+# "Install cbor2" button never has to exist here.
+wheels = [
+    "./wheels/cbor2-6.0.1-cp313-cp313-win_amd64.whl",
+]
+
+[permissions]
+network = "Talk to the local contact solver over its loopback socket"
+files = "Spawn the local solver binary and read back its result cache"
+
+[build]
+paths = [
+    "__init__.py",
+    "capture.py",
+    "client.py",
+    "defaults.py",
+    "defaults.toml",
+    "garment.py",
+    "i18n.py",
+    "ops.py",
+    "panel.py",
+    "payload.py",
+    "prep.py",
+    "server.py",
+    "solve.py",
+    "wheels/cbor2-6.0.1-cp313-cp313-win_amd64.whl",
+    "README.md",
+    "INPUT.md",
+    "SCOPE.md",
+    "ROADMAP.md",
+    "SETUP_FATIGUE.md",
+    "LICENSING.md",
+    "NOTICE",
+    "LICENSE",
+]

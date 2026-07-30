@@ -1,0 +1,61 @@
+# ppf-flash defaults — the single place every number lives.
+#
+# These are not invented here. They come from a pipeline that already produces
+# accepted scenes (see INPUT.md §3). A number that lives in two places will
+# eventually disagree with itself about the same garment, so nothing in the code
+# may hard-code a value that appears in this file.
+#
+# All lengths are metres, matching Blender's scene units at scale 1.0.
+
+[contact]
+# Contact gap used for both cloth and body.
+gap = 0.001
+# Sewn vertex pairs are pushed this far apart before the solve. Coincident
+# stitch vertices read as contact at zero distance and the solver rejects them.
+#   1.1 * (2 * gap) + 1e-5
+stitch_opening = 0.00221
+# Cloth folded through itself is inadmissible. Clearance stays below the stitch
+# opening so resolving one does not undo the other.
+self_intersection_clearance = 0.001
+# A vertex inside the collider cannot be resolved outward later.
+#   1.1 * gap
+body_clearance = 0.0011
+# Contact offset, kept explicit because zero is a decision here, not an absence.
+offset = 0.0
+
+[input]
+# A seam pair further apart than this is a *pinch point*, not a fault: matched
+# sewing closes every seam except a few isolated places (shoulder, underarm)
+# where the body sits between the two sides and holds them apart. Prep leaves
+# these out of the stitch-opening step and welds them shut afterwards. This is
+# not a rejection threshold — garments that simulate perfectly well have a
+# handful of them.
+pinch_point_distance = 0.01
+
+[solve]
+step_size = 0.005
+gravity = [0.0, 0.0, -9.81]
+# Frames at the start of the run during which momentum is suppressed, so the
+# garment settles instead of being kicked by frame one.
+inactive_momentum_frames = 5
+
+[cloth]
+deformation_damping = 0.005
+bending_damping = 0.002
+# Bend rest angles are read from the garment as built, not assumed flat.
+bend_rest_angle = "FROM_GEOMETRY"
+
+[body]
+# Capturing a dense collider over a long frame range genuinely reaches this.
+# It is a real timeout, not a formality.
+capture_timeout_seconds = 300
+
+[prep]
+# Yohsai's resolver caps its smoothing passes here. ppf-flash keeps the same cap
+# and, unlike the current hand-off, keeps the verdict it produces.
+max_smoothing_passes = 40
+# A pass cap alone is not a bound on time. A garment handed over deeply inside
+# the body (the body posed somewhere the garment was never fitted to) makes every
+# pass enormous, and 40 of them can run for many minutes with the interface
+# frozen. Unfolding stops at whichever limit comes first and says which one.
+max_smoothing_seconds = 60.0
