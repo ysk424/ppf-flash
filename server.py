@@ -140,6 +140,35 @@ class Version:
         )
 
 
+def build_skew(path: Path | None = None) -> tuple[Path, Path] | None:
+    """The solver binary and its CUDA backend, when the backend is the newer one.
+
+    The two are built by separate steps, and nothing stops them drifting apart.
+    When the backend is rebuilt across a commit that changed it, a stale
+    executable calling it gets its device allocations wrong and **every** scene
+    dies in its first step — a 121-vertex grid included — with either an access
+    violation or `invalid argument ... mem.hpp`. Nothing in that points at the
+    build, so the hours go into the scene instead.
+
+    Returned as a fact rather than a refusal: a newer backend is not proof of
+    incompatibility, and blocking a run on a timestamp would be its own kind of
+    wrong. It is worth saying out loud the moment a solve does fail.
+    """
+    path = path or binary_path()
+    if path is None:
+        return None
+    repo = path.parent.parent.parent
+    backends = [
+        repo / "crates" / "ppf-cts-solver" / "src" / "cpp" / "build" / "lib"
+        / "libsimbackend_cuda.dll",
+        repo / "bin" / "libsimbackend_cuda.dll",
+    ]
+    for backend in backends:
+        if backend.is_file() and backend.stat().st_mtime > path.stat().st_mtime:
+            return path, backend
+    return None
+
+
 def version(path: Path | None = None, timeout: float = 15.0) -> Version | None:
     """Ask the binary what it is. None when it cannot be run at all."""
     path = path or binary_path()

@@ -208,6 +208,20 @@ folder, so the working copy *is* the installed extension.
 
 ---
 
+## Written with an LLM
+
+**This extension was written by Claude Opus** — the code, and the documents around it — in
+one session, working against a live Blender scene and the upstream solver's source rather
+than from a specification.
+
+**If you want to change it, point an LLM at the repository.** That is the intended way to
+work on it, and the docs are shaped for it:
+[`ROADMAP.md`](./ROADMAP.md#two-facts-phase-b-has-to-respect) records the handful of things
+that are silent when wrong — the UV requirement, the vertex map, the frame convention, the
+axis convention, the stale-build trap — because each of those cost a day exactly once, and
+none of them announce themselves. A model reading those notes starts where this one
+finished; a model reading only the code starts where it began.
+
 ## License, in one line
 
 **MIT.** No solver code is vendored — the shipped binary is spawned — and the one bundled

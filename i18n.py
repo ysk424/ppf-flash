@@ -87,6 +87,11 @@ MSG_EMPTY_RANGE = "the frame range is empty"
 MSG_SOLVER_NOT_FOUND = "the solver was not found"
 MSG_SOLVER_LOOKED_IN = "ppf-cts-server was not found. Looked in:"
 MSG_SOLVER_WONT_START = "the solver would not start"
+MSG_SOLVER_STALE_BUILD = (
+    "the solver executable is older than its CUDA backend ({exe} vs {dll}). If the "
+    "solve dies in its first step, that is why: rebuild with `cargo build --release` "
+    "in the solver repository."
+)
 MSG_VERSION_MISMATCH = (
     "this solver speaks protocol v{their_protocol} / schema v{their_schema}, "
     "ppf-flash speaks protocol v{our_protocol} / schema v{our_schema}"
@@ -237,6 +242,9 @@ JA = {
     MSG_SOLVER_NOT_FOUND: "solver が見つかりません",
     MSG_SOLVER_LOOKED_IN: "ppf-cts-server が見つかりません。探した場所:",
     MSG_SOLVER_WONT_START: "solver を起動できません",
+    MSG_SOLVER_STALE_BUILD: "solver の実行ファイルが CUDA バックエンドより古いです"
+    "（{exe} と {dll}）。1 ステップ目で落ちる場合はこれが原因です。"
+    "solver のリポジトリで `cargo build --release` を実行してください",
     MSG_VERSION_MISMATCH: "この solver はプロトコル v{their_protocol} / "
     "スキーマ v{their_schema}、ppf-flash はプロトコル v{our_protocol} / "
     "スキーマ v{our_schema} です",

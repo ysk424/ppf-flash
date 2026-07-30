@@ -20,6 +20,8 @@ Blender and Esc always works.
 
 from __future__ import annotations
 
+import time
+
 import bpy
 
 from . import capture
@@ -32,6 +34,16 @@ from . import prep, server, solve
 def _problem(flash, short: str, detail: list[str]) -> None:
     flash.status = short
     flash.detail = "\n".join(detail)
+
+
+def _stale_build_note() -> list[str]:
+    """One line when the solver binary is older than its CUDA backend."""
+    skew = server.build_skew()
+    if skew is None:
+        return []
+    exe, dll = skew
+    stamp = lambda p: time.strftime("%Y-%m-%d", time.localtime(p.stat().st_mtime))  # noqa: E731
+    return [i18n.t(i18n.MSG_SOLVER_STALE_BUILD, exe=stamp(exe), dll=stamp(dll))]
 
 
 def _redraw() -> None:
@@ -260,6 +272,7 @@ class PPF_FLASH_OT_run(bpy.types.Operator):
             ),
             i18n.t(i18n.MSG_DETAIL_SOLVER, raw=version.raw),
             f"        {path}",
+            *_stale_build_note(),
             "",
             *prep.summary(prepared),
             *capture.summary(captured),
