@@ -237,6 +237,31 @@ failure cannot occur here — but the underlying lesson is the same: the capture
 solve range are the same range, and anything that computes one of them separately will
 eventually disagree.
 
+## Landmines: everything that was silent when wrong
+
+Every entry below was hit for real while building this, and not one of them announced
+itself. They are collected here because the symptom never resembles the cause: each cost a
+day of looking in the wrong place, and each is one line to check once you know.
+
+| What you see | What it actually is | Cheapest check |
+| --- | --- | --- |
+| **Every** scene dies in its first step, right after `Dataset built successfully` — including a 121-vertex grid with no stitches, pins or collider. Access violation, or `invalid argument … mem.hpp:44` | The solver executable is older than `libsimbackend_cuda.dll`. They are built by separate steps and drift apart across any commit that touches the CUDA backend | Compare their file dates. ppf-flash's preflight prints both in Details ([detail](#the-local-solver-build-was-mismatched--fixed-2026-07-30)) |
+| The solve dies at the first step on a *good* build, with nothing in any log | A SHELL was sent without `uv`. The default cloth model is **anisotropic** and reads warp and weft from the UV layout, so no UVs means a rest shape of zero-area triangles | `session/bin/uv.bin` is all zeros, and `param_summary.txt` says `model: (baraffwitkin: …)`. Send the pattern coordinates as UVs, or ask for `arap` |
+| The garment comes back shredded into needles. It looks like a material-parameter problem | Output is in **solver** vertex order. The build reorders vertices, so the right positions land on the wrong vertices | Mean edge length on the *start* frame: 129 mm against a 10.6 mm rest mesh. `vert_0` must equal the prepared mesh **exactly** ([detail](#the-output-is-in-solver-vertex-order-not-yours)) |
+| The animation is one frame early and the pose you handed over never appears | `vert_0.bin` was skipped. It is not a simulated step, but it *is* the start frame | 25 frames to show, 24 steps to compute ([detail](#frames-two-right-answers-to-two-different-questions)) |
+| Blender freezes for minutes and no solver process ever starts | Prep is unfolding something it should not: the body posed on a frame the garment was never fitted to, or a *body merged in as a garment panel* | Prep uses the pose on the start frame; the body and hand-off objects are excluded from the garment; unfolding is bounded in seconds as well as passes |
+| Picking the `*_ZOZO` collection as Cloth produces a garment with 231k vertices | That is the hand-off copy: welded cloth with a body copied in beside it | Refused by name now, pointing at the collection it was made from |
+| A *successful* upload raises a parse error | `upload_atomic` replies with the literal bytes `OK\n`. Most other handlers reply with JSON | Accept a bare word as a reply |
+| The solver stops mid-build with high CPU and no diagnosis | Its stdout was a pipe nobody was reading. The buffer fills and blocks the writer — and reading a live pipe to "see what it said" blocks the reader until the process exits | Log to a file, never to an unread pipe |
+| The build fails naming a missing Python package | The solver spawns `frontend/build_worker.py`, which needs an interpreter with the upstream frontend stack (numpy, scipy, pythreejs) | `PPF_CTS_BUILD_PYTHON`, found automatically rather than configured |
+| The garment simulates lying on its face | Solver space is Y-up, Blender is Z-up | `(x, y, z) → (x, z, -y)` on the way out, `(x, -z, y)` on the way back |
+
+Two of these are worth stating as rules rather than entries. **Prefer a check that cannot be
+argued with**: `vert_0` equalling the prepared mesh, or an edge length against the rest
+mesh, settles in one number what a screenshot cannot. And **a bound on passes is not a bound
+on time** — anything iterative that runs on the main thread needs a clock as well as a
+counter.
+
 ## Phase C — Make it unremarkable
 
 - [ ] Solver process starts on demand; the user never manages it

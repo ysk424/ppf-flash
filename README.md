@@ -215,12 +215,14 @@ one session, working against a live Blender scene and the upstream solver's sour
 than from a specification.
 
 **If you want to change it, point an LLM at the repository.** That is the intended way to
-work on it, and the docs are shaped for it:
-[`ROADMAP.md`](./ROADMAP.md#two-facts-phase-b-has-to-respect) records the handful of things
-that are silent when wrong — the UV requirement, the vertex map, the frame convention, the
-axis convention, the stale-build trap — because each of those cost a day exactly once, and
-none of them announce themselves. A model reading those notes starts where this one
-finished; a model reading only the code starts where it began.
+work on it, and the docs are shaped for it. Start with
+[**Landmines: everything that was silent when wrong**](./ROADMAP.md#landmines-everything-that-was-silent-when-wrong)
+— ten traps, each with the symptom, what it actually is, and the one-line check that
+settles it. Every one was hit for real here, and in every case the symptom pointed
+somewhere else: a garment shredded into needles is a vertex-order bug, not a material
+setting; a solver that dies on a 121-vertex grid is a stale build, not your scene. A model
+reading that table starts where this one finished; a model reading only the code starts
+where it began.
 
 ## License, in one line
 
